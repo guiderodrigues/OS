@@ -1,0 +1,6 @@
+
+# Project Python dependencies (minimum compatible versions)
+# Modify if you prefer exact pinned versions (==) instead of minimums (>=)
+numpy>=1.26.0
+matplotlib>=3.8.0
+
