@@ -854,7 +854,7 @@ pagina_html = r"""
     }
   }
 
-  // ------------------------------------------------------------
+// ------------------------------------------------------------
 // SKYLINE
 // ------------------------------------------------------------
 
@@ -881,10 +881,12 @@ setInterval(tickSky, 1000);
 function resetTimerSky(which) {
   if (which === 'skyin') {
     tSkyIn = 0;
-    document.getElementById('ticSkyin').textContent = fmt(0);
+    const el = document.getElementById('ticSkyin');
+    if (el) el.textContent = fmt(0);
   } else if (which === 'skyprog') {
     tSkyProg = 0;
-    document.getElementById('ticSkyprog').textContent = fmt(0);
+    const el = document.getElementById('ticSkyprog');
+    if (el) el.textContent = fmt(0);
   }
 }
 
@@ -904,6 +906,27 @@ function setProcessingSky(on){
 
 function renderEntradaSky(){
   _renderPrev('imgSkyin','placeholderSkyin','counterSkyIn');
+}
+
+// ---- AUTO PLAY DO SKYLINE (igual à lógica do MaxRect) ----
+function startAutoSky(){
+  if (skyAuto) return;
+  skyAuto = setInterval(()=>{
+    if (sky.images.length === 0) return;
+    if (sky.idx < sky.images.length - 1){
+      sky.idx++;
+      renderSkyline();
+    } else if (!sky.running){
+      stopAutoSky();
+    }
+  }, 700);
+}
+
+function stopAutoSky(){
+  if (skyAuto){
+    clearInterval(skyAuto);
+    skyAuto = null;
+  }
 }
 
 async function processarSkyline(){
@@ -976,18 +999,9 @@ async function pollSkyline(){
     sky.images = Array.isArray(res?.apos?.imagens) ? res.apos.imagens : [];
     sky.info = res?.apos?.info_texto || '';
 
+    // Se chegaram novas imagens, inicia/continua o auto
     if (sky.images.length > prevLen){
-      if (!skyAuto){
-        skyAuto = setInterval(()=>{
-          if (sky.idx < sky.images.length - 1){
-            sky.idx++;
-            renderSkyline();
-          } else if (!sky.running){
-            clearInterval(skyAuto);
-            skyAuto = null;
-          }
-        }, 700);
-      }
+      startAutoSky();
     }
 
     if (sky.idx < 0 && sky.images.length > 0){
@@ -1003,9 +1017,9 @@ async function pollSkyline(){
         clearInterval(skyPolling);
         skyPolling = null;
       }
-      if (skyAuto){
-        clearInterval(skyAuto);
-        skyAuto = null;
+      // Só para o auto quando já chegou no último frame
+      if (sky.idx >= sky.images.length - 1){
+        stopAutoSky();
       }
     }
 
@@ -1017,6 +1031,7 @@ async function pollSkyline(){
     }
     setProcessingSky(false);
     sky.running = false;
+    stopAutoSky();
   }
 }
 
